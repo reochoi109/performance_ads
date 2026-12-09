@@ -1,0 +1,9 @@
+/node_modules/
+/.next/
+/coverage/
+/datas/
+/outputs/
+.env*
+!.env.example
+.DS_Store
+npm-debug.log*
