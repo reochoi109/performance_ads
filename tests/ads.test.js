@@ -172,3 +172,38 @@ test('account insights select each object level and filter to the visible IDs', 
     assert.equal(report.rows[0].cost, 400);
   }
 });
+
+test('pixel reads stay scoped to a registered account and preserve pagination', async t => {
+  process.env.META_ACCESS_TOKEN = 'pixel-read-test';
+  process.env.META_AD_ACCOUNT_ID = '201';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(url.pathname.split('/').slice(-2).join('/'));
+    assert.equal(options.method, 'GET');
+    assert.match(url.searchParams.get('fields'), /last_fired_time/);
+    assert.equal(url.searchParams.get('after'), 'cursor');
+    return Response.json({ data: [{ id: '301', name: '테스트 픽셀', last_fired_time: '2026-12-08', is_unavailable: false }],
+      paging: { next: 'https://graph.facebook.com/example', cursors: { after: 'next-page' } } });
+  });
+  const path = 'http://localhost:3000/api/ads?kind=pixels&after=cursor';
+  const result = await GET(new Request(`${path}&accountId=201`));
+  assert.deepEqual(await result.json(), { items: [{ id: '301', name: '테스트 픽셀', lastFiredAt: '2026-12-08', unavailable: false }], after: 'next-page' });
+  assert.equal((await GET(new Request(`${path}&accountId=999`))).status, 403);
+  assert.deepEqual(calls, ['act_201/adspixels']);
+});
+
+test('portfolio mappings fall back when ownership is unavailable', async t => {
+  process.env.META_ACCESS_TOKEN = 'portfolio-test';
+  process.env.META_AD_ACCOUNT_ID = '701';
+  process.env.META_ACCOUNT_PORTFOLIOS = '{"701":{"id":"801","name":"테스트 비즈니스"}}';
+  t.mock.method(globalThis, 'fetch', async url => {
+    const field = url.searchParams.get('fields');
+    if (field.startsWith('business')) return Response.json({ error: { message: 'business_management required', code: 200 } }, { status: 403 });
+    return Response.json({ name: '테스트', currency: 'KRW' });
+  });
+  try {
+    const result = await GET(new Request('http://localhost:3000/api/ads?kind=account-settings'));
+    const response = await result.json();
+    assert.deepEqual(response.items[0].details.business, { id: '801', name: '테스트 비즈니스', source: 'configuration' });
+  } finally { delete process.env.META_ACCOUNT_PORTFOLIOS; }
+});

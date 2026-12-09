@@ -5,6 +5,7 @@ import {
   ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery,
 } from '@mui/material';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import LoginRounded from '@mui/icons-material/LoginRounded';
@@ -21,7 +22,7 @@ const navigation = [
   { kind: 'ads', Icon: ViewDayOutlined },
 ];
 
-export default function WorkspaceShell({ kind, locked, onNavigate, account, accounts, aliases, onAccount, onSettings, children }) {
+export default function WorkspaceShell({ kind, section, locked, onNavigate, account, accounts, aliases, onAccount, onSettings, children }) {
   const desktop = useMediaQuery(theme => theme.breakpoints.up('md'));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const navigationId = useId();
@@ -51,7 +52,8 @@ export default function WorkspaceShell({ kind, locked, onNavigate, account, acco
             return <ListItem key={route} disablePadding sx={{ mb: .5 }}>
               <Tooltip title={label} placement="right" disableHoverListener={!desktop}>
                 <ListItemButton selected={kind === route} aria-label={label} aria-current={kind === route ? 'page' : undefined}
-                  disabled={locked && kind !== route} onClick={() => navigate(route)}
+                  disabled={locked && kind !== route} {...(onNavigate ? { onClick: () => navigate(route) } :
+                    { component: Link, href: route === 'campaigns' ? '/' : `/?level=${route}` })}
                   sx={{ borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' }, px: { xs: 2, md: 1, lg: 2 } }}>
                   <ListItemIcon sx={{ minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
                   <ListItemText primary={label} slotProps={{ primary: { variant: 'body2', fontWeight: kind === route ? 750 : 600 } }}
@@ -60,9 +62,19 @@ export default function WorkspaceShell({ kind, locked, onNavigate, account, acco
               </Tooltip>
             </ListItem>;
           })}
+          <ListItem disablePadding sx={{ mt: 2 }}>
+            <Tooltip title="비즈니스 연결" placement="right" disableHoverListener={!desktop}>
+              <ListItemButton component={Link} href="/connections" selected={section === 'connections'}
+                aria-current={section === 'connections' ? 'page' : undefined} aria-label="비즈니스 연결"
+                sx={{ borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' }, px: { xs: 2, md: 1, lg: 2 } }}>
+                <ListItemIcon sx={{ minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' }}><AccountTreeOutlined fontSize="small" /></ListItemIcon>
+                <ListItemText primary="비즈니스 연결" slotProps={{ primary: { variant: 'body2' } }} sx={{ display: { xs: 'block', md: 'none', lg: 'block' } }} />
+              </ListItemButton>
+            </Tooltip>
+          </ListItem>
         </List>
       </Box>
-      <List disablePadding sx={{ px: 1.25, pb: 2, borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
+      {onSettings && <List disablePadding sx={{ px: 1.25, pb: 2, borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
         <ListItem disablePadding>
           <Tooltip title="광고 계정 관리" placement="right" disableHoverListener={!desktop}>
             <ListItemButton aria-label="광고 계정 관리" onClick={settings} disabled={!account || locked}
@@ -72,7 +84,7 @@ export default function WorkspaceShell({ kind, locked, onNavigate, account, acco
             </ListItemButton>
           </Tooltip>
         </ListItem>
-      </List>
+      </List>}
     </Drawer>
     <Box sx={{ gridColumn: { xs: 1, md: 2 }, minWidth: 0 }}>
       <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>

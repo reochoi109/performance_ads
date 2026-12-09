@@ -4,6 +4,7 @@ import { listAccounts, readAccountSettings } from '../../../src/domains/accounts
 import { isMetaId } from '../../../src/domains/advertising/model.js';
 import { readAdvertising } from '../../../src/domains/advertising/server/reads.js';
 import { bulkChange, createAdvertising, deleteAdvertising, updateAdvertising } from '../../../src/domains/advertising/server/mutations.js';
+import { readPixels } from '../../../src/domains/measurement/server/pixels.js';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -19,6 +20,7 @@ export async function GET(request) {
     const options = { fresh: params.get('fresh') === '1' };
     if (kind === 'accounts') return response(await listAccounts(account, options));
     if (kind === 'account-settings') return response(await readAccountSettings(account, options));
+    if (kind === 'pixels') return response(await readPixels(account, params, options));
     return response(await readAdvertising(account, kind, params, options));
   } catch (error) { return failure(error); }
 }

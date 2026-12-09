@@ -23,10 +23,11 @@ import RetryAlert from '../../shared/ui/retry-alert.js';
 import ReportPeriod from '../../domains/reporting/ui/report-period.js';
 import useAccountPerformance from '../../domains/reporting/ui/use-account-performance.js';
 import { nextMetricSort, sortByMetric } from '../../domains/reporting/presentation.js';
+import { readPixelSettings } from '../../domains/measurement/pixel-settings.js';
 
 const root = { kind: 'campaigns', parent: null, name: '캠페인' };
-export default function Dashboard() {
-  const [trail, setTrail] = useState([root]);
+export default function Dashboard({ initialKind }) {
+  const [trail, setTrail] = useState(() => initialKind === 'campaigns' ? [root] : [root, { kind: initialKind, parent: null, name: entities[initialKind].title }]);
   const [account, setAccount] = useState('');
   const [accounts, setAccounts] = useState([]);
   const [aliases, setAliases] = useState({});
@@ -54,6 +55,7 @@ export default function Dashboard() {
   const [reportRange, setReportRange] = useState(null);
   const [reportError, setReportError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [pixelDefaults, setPixelDefaults] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [adId, setAdId] = useState('');
   const [finding, setFinding] = useState(false);
@@ -94,7 +96,7 @@ export default function Dashboard() {
       const selected = data.items.some(item => item.id === saved) ? saved : data.account;
       setAliases(savedAliases);
       setAccounts(data.items); setAccount(selected);
-      load(root, null, false, selected);
+      load(current, null, false, selected);
     }).catch(failure => { if (active) { setError(failure.message); setLoading(false); } });
     return () => { active = false; };
   }, []);
@@ -110,6 +112,11 @@ export default function Dashboard() {
     setAccount(id); setAdId(''); setAccountData(null);
     rememberAccount(id);
     navigate([root], id);
+  }
+
+  function startCreating() {
+    setPixelDefaults(current.kind === 'adsets' ? readPixelSettings(account) : null);
+    setCreating(true);
   }
 
   function switchKind(kind) {
@@ -259,7 +266,7 @@ export default function Dashboard() {
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {needsParent ? <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => switchKind(entity.parent)}>
           {entities[entity.parent].title} 선택 후 생성</Button> :
-          <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => setCreating(true)}>새 {entity.title}</Button>}
+          <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={startCreating}>새 {entity.title}</Button>}
         <Button variant="outlined" startIcon={<RefreshRounded />} disabled={locked} onClick={() => { setNotice(''); setRefresh(value => value + 1); load(current, null, true); }}>새로고침</Button>
       </Stack>
       <ReportPeriod value={range} onChange={setRange} dateStart={metrics.dateStart} dateEnd={metrics.dateEnd} />
@@ -291,7 +298,7 @@ export default function Dashboard() {
       {notice && <Alert severity="success">{notice}</Alert>}
       {metrics.error && <RetryAlert error={metrics.error} onRetry={() => setRefresh(value => value + 1)} />}
     </Stack>}
-    {creating && <Editor key={current.kind} kind={current.kind}
+    {creating && <Editor key={current.kind} kind={current.kind} pixelDefaults={pixelDefaults}
       saving={saving} onSave={create} onClose={() => setCreating(false)} parentName={current.parent ? current.name : null} />}
     {bulkAction && <BulkEdit rows={selectedRows} kind={entity.title} action={bulkAction} saving={saving}
       onClose={() => setBulkAction(null)} onApply={applyBulk} />}

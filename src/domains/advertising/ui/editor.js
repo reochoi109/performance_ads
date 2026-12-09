@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { entities, objectives, statusLabels } from '../model.js';
 import { audienceFields, mergeAudience } from '../targeting.js';
+import { conversionEvents } from '../../measurement/pixel-settings.js';
 import KoreanDates from '../../../shared/ui/korean-dates.js';
 import ActionDialog from '../../../shared/ui/action-dialog.js';
 import SelectField from '../../../shared/ui/select-field.js';
@@ -20,12 +21,10 @@ const optimizations = { OFFSITE_CONVERSIONS: '웹사이트 전환', LANDING_PAGE
   REACH: '도달', IMPRESSIONS: '노출', LEAD_GENERATION: '잠재 고객', CONVERSATIONS: '메시지 대화', THRUPLAY: '동영상 조회', VALUE: '전환 가치' };
 const billingEvents = { IMPRESSIONS: '노출', LINK_CLICKS: '링크 클릭', POST_ENGAGEMENT: '게시물 참여', THRUPLAY: '동영상 조회' };
 const destinations = { WEBSITE: '웹사이트', APP: '앱', MESSENGER: 'Messenger', INSTAGRAM_DIRECT: 'Instagram 메시지', WHATSAPP: 'WhatsApp', ON_AD: '광고 내 양식' };
-const conversionEvents = { SCHEDULE: '예약', LEAD: '잠재 고객', PURCHASE: '구매', COMPLETE_REGISTRATION: '등록 완료',
-  VIEW_CONTENT: '콘텐츠 조회', ADD_TO_CART: '장바구니 추가', INITIATED_CHECKOUT: '결제 시작', CONTACT: '문의' };
 const scheduleChanged = (value, original) => (value?.valueOf() ?? null) !== (original ? dayjs(original).valueOf() : null);
 const adSetFields = ['start_time', 'end_time', 'billing_event', 'optimization_goal', 'bid_amount', 'destination_type'];
 
-export default function Editor({ kind, item, onSave, onClose, saving, parentName }) {
+export default function Editor({ kind, item, onSave, onClose, saving, parentName, pixelDefaults }) {
   const titleId = useId();
   const entity = entities[kind];
   const advancedKeys = [...entity.edit, ...(item ? [] : entity.create)].filter(key => !isBudget(key) &&
@@ -141,6 +140,8 @@ export default function Editor({ kind, item, onSave, onClose, saving, parentName
             value={billing} onChange={e => setBilling(e.target.value)} />
           {!item && <SelectField label="전환 위치" choices={destinations} emptyLabel="선택 안 함"
             value={destination} onChange={e => setDestination(e.target.value)} />}
+          {!item && pixelDefaults && <Button variant="outlined" sx={{ justifySelf: 'start', gridColumn: '1 / -1' }}
+            onClick={() => { setPixel(pixelDefaults.pixelId); setEventName(pixelDefaults.eventName); }}>기본 픽셀 및 이벤트 적용</Button>}
           <TextField label="픽셀 ID" slotProps={numericField} value={pixel} onChange={e => setPixel(e.target.value)} />
           <SelectField label="전환 이벤트" choices={conversionEvents} emptyLabel="선택 안 함" preserveUnknown
             value={eventName} onChange={e => setEventName(e.target.value)} />
