@@ -6,6 +6,7 @@ import {
 } from '@mui/material';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import BarChartRounded from '@mui/icons-material/BarChartRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import LoginRounded from '@mui/icons-material/LoginRounded';
@@ -21,6 +22,14 @@ const navigation = [
   { kind: 'adsets', Icon: LayersOutlined },
   { kind: 'ads', Icon: ViewDayOutlined },
 ];
+const sections = [
+  { slug: 'analytics', label: '성과 분석', Icon: BarChartRounded },
+  { slug: 'connections', label: '비즈니스 연결', Icon: AccountTreeOutlined },
+];
+const navigationButton = { borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' },
+  px: { xs: 2, md: 1, lg: 2 } };
+const navigationIcon = { minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' };
+const navigationText = { display: { xs: 'block', md: 'none', lg: 'block' } };
 
 export default function WorkspaceShell({ kind, section, locked, onNavigate, account, accounts, aliases, onAccount, onSettings, children }) {
   const desktop = useMediaQuery(theme => theme.breakpoints.up('md'));
@@ -54,33 +63,32 @@ export default function WorkspaceShell({ kind, section, locked, onNavigate, acco
                 <ListItemButton selected={kind === route} aria-label={label} aria-current={kind === route ? 'page' : undefined}
                   disabled={locked && kind !== route} {...(onNavigate ? { onClick: () => navigate(route) } :
                     { component: Link, href: route === 'campaigns' ? '/' : `/?level=${route}` })}
-                  sx={{ borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' }, px: { xs: 2, md: 1, lg: 2 } }}>
-                  <ListItemIcon sx={{ minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
+                  sx={navigationButton}>
+                  <ListItemIcon sx={navigationIcon}><Icon fontSize="small" /></ListItemIcon>
                   <ListItemText primary={label} slotProps={{ primary: { variant: 'body2', fontWeight: kind === route ? 750 : 600 } }}
-                    sx={{ display: { xs: 'block', md: 'none', lg: 'block' } }} />
+                    sx={navigationText} />
                 </ListItemButton>
               </Tooltip>
             </ListItem>;
           })}
-          <ListItem disablePadding sx={{ mt: 2 }}>
-            <Tooltip title="비즈니스 연결" placement="right" disableHoverListener={!desktop}>
-              <ListItemButton component={Link} href="/connections" selected={section === 'connections'}
-                aria-current={section === 'connections' ? 'page' : undefined} aria-label="비즈니스 연결"
-                sx={{ borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' }, px: { xs: 2, md: 1, lg: 2 } }}>
-                <ListItemIcon sx={{ minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' }}><AccountTreeOutlined fontSize="small" /></ListItemIcon>
-                <ListItemText primary="비즈니스 연결" slotProps={{ primary: { variant: 'body2' } }} sx={{ display: { xs: 'block', md: 'none', lg: 'block' } }} />
+          {sections.map(({ slug, label, Icon }, index) => <ListItem key={slug} disablePadding sx={{ mt: index === 0 ? 2 : .5 }}>
+            <Tooltip title={label} placement="right" disableHoverListener={!desktop}>
+              <ListItemButton component={Link} href={`/${slug}`} selected={section === slug}
+                aria-current={section === slug ? 'page' : undefined} aria-label={label}
+                onClick={() => setDrawerOpen(false)} sx={navigationButton}>
+                <ListItemIcon sx={navigationIcon}><Icon fontSize="small" /></ListItemIcon>
+                <ListItemText primary={label} slotProps={{ primary: { variant: 'body2' } }} sx={navigationText} />
               </ListItemButton>
             </Tooltip>
-          </ListItem>
+          </ListItem>)}
         </List>
       </Box>
       {onSettings && <List disablePadding sx={{ px: 1.25, pb: 2, borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
         <ListItem disablePadding>
           <Tooltip title="광고 계정 관리" placement="right" disableHoverListener={!desktop}>
-            <ListItemButton aria-label="광고 계정 관리" onClick={settings} disabled={!account || locked}
-              sx={{ borderRadius: 6, minHeight: 48, justifyContent: { xs: 'flex-start', md: 'center', lg: 'flex-start' }, px: { xs: 2, md: 1, lg: 2 } }}>
-              <ListItemIcon sx={{ minWidth: { xs: 36, md: 0, lg: 36 }, color: 'inherit' }}><SettingsOutlined fontSize="small" /></ListItemIcon>
-              <ListItemText primary="광고 계정 관리" slotProps={{ primary: { variant: 'body2' } }} sx={{ display: { xs: 'block', md: 'none', lg: 'block' } }} />
+            <ListItemButton aria-label="광고 계정 관리" onClick={settings} disabled={!account || locked} sx={navigationButton}>
+              <ListItemIcon sx={navigationIcon}><SettingsOutlined fontSize="small" /></ListItemIcon>
+              <ListItemText primary="광고 계정 관리" slotProps={{ primary: { variant: 'body2' } }} sx={navigationText} />
             </ListItemButton>
           </Tooltip>
         </ListItem>

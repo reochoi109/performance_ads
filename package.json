@@ -19,6 +19,7 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/material-nextjs": "^9.6.0",
+    "@mui/x-charts": "^9.19.0",
     "@mui/x-date-pickers": "^9.19.0",
     "dayjs": "^1.11.23",
     "next": "16.5.1",
