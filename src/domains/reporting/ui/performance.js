@@ -6,7 +6,8 @@ import {
 import { insightMetricLabels as metrics } from '../metrics.js';
 import { formatInsight, nextMetricSort, sortByMetric } from '../presentation.js';
 import RetryAlert from '../../../shared/ui/retry-alert.js';
-import MetricHeadings from './metric-headings.js';
+import MetricHeadings, { metricColumnWidths } from './metric-headings.js';
+import MetricValues from './metric-values.js';
 import ReportPeriod from './report-period.js';
 
 const initialSort = { key: 'spend', direction: 'desc' };
@@ -71,8 +72,10 @@ export default function Performance({ load, kind, selectedId, onSelect, initialR
       </Stack>
       {loading && <LinearProgress aria-label="성과 조회 중" />}
       {error && <RetryAlert error={error} onRetry={() => request(report?.after)} />}
-      <TableContainer>
-        <Table size="small" aria-label="광고 성과 비교" sx={{ minWidth: 760, '& .MuiTableCell-root': { fontVariantNumeric: 'tabular-nums' } }}>
+      <TableContainer tabIndex={0} role="region" aria-label="광고 성과 비교 스크롤 영역" sx={{ display: { xs: 'none', md: 'block' } }}>
+        <Table size="small" aria-label="광고 성과 비교" sx={{ minWidth: 760, tableLayout: 'fixed',
+          '& .MuiTableCell-root': { fontVariantNumeric: 'tabular-nums', px: 1.25 }, '& .MuiTableCell-head': { whiteSpace: 'nowrap' } }}>
+          <colgroup><col />{Object.keys(metrics).map(key => <col key={key} style={{ width: metricColumnWidths[key] }} />)}</colgroup>
           <TableHead><TableRow>
             <TableCell>{level === 'ad' ? '광고' : '광고 세트'}</TableCell>
             <MetricHeadings sort={sort} onSort={key => setSort(previous => nextMetricSort(previous, key))} />
@@ -96,6 +99,17 @@ export default function Performance({ load, kind, selectedId, onSelect, initialR
           </TableRow></TableFooter>}
         </Table>
       </TableContainer>
+      <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, p: 1 }}>
+        {shown.map(row => <Paper key={row.id} variant="outlined" sx={{ p: 1.125 }}>
+          <Button size="small" disabled={row.id === selectedId} onClick={() => onSelect(row.id, level, range)}
+            sx={{ justifyContent: 'flex-start', textAlign: 'left', wordBreak: 'break-word', '&.Mui-disabled': { color: 'text.primary' } }}>{row.name}</Button>
+          {level === 'ad' && row.adsetName && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1, mb: .5 }}>{row.adsetName}</Typography>}
+          <MetricValues columns={Object.keys(metrics)} values={row} currency={report?.currency} />
+        </Paper>)}
+        {!!shown.length && <Box><Typography variant="subtitle2" sx={{ mb: 1 }}>{report.after ? '표시된 항목 합계' : '합계'} · {shown.length}개</Typography>
+          <MetricValues columns={Object.keys(totals)} values={totals} currency={report?.currency} /></Box>}
+        {!shown.length && !loading && !error && <Typography color="text.secondary" variant="body2">선택한 기간에 조회된 성과가 없습니다.</Typography>}
+      </Stack>
       {report?.after && <Box sx={{ p: 1.5, textAlign: 'center' }}><Button onClick={() => request(report.after)} disabled={loading}>더 보기</Button></Box>}
     </Paper>
     <Typography variant="caption" color="text.secondary">예약당 비용은 지출 금액을 웹사이트 예약 수로 나눈 값입니다. 도달과 빈도는 행별 수치만 표시합니다.</Typography>

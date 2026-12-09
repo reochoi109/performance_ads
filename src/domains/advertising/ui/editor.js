@@ -181,7 +181,7 @@ export default function Editor({ kind, item, onSave, onClose, saving, parentName
   </>;
 
   if (item) return <Paper component="form" variant="outlined" aria-labelledby={titleId} onSubmit={submit} sx={{ p: { xs: 2, sm: 3 } }}>
-    <Stack direction="row" spacing={1.5} useFlexGap sx={{ position: 'sticky', top: 0, zIndex: 1, bgcolor: 'background.paper',
+    <Stack direction="row" spacing={1.5} useFlexGap sx={{ position: 'sticky', top: { xs: 60, sm: 68 }, zIndex: 1, bgcolor: 'background.paper',
       py: 1.5, mb: 2, borderBottom: '1px solid', borderColor: 'divider', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
       <Typography id={titleId} component="h2" variant="h2">{entity.title} 설정</Typography>
       <Stack direction="row" spacing={1}>

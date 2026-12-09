@@ -1,15 +1,12 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Box, Breadcrumbs, Button, Container, LinearProgress, Menu, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography,
+  Alert, Box, Breadcrumbs, Button, LinearProgress, Menu, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material';
 import AddRounded from '@mui/icons-material/AddRounded';
-import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
-import LayersOutlined from '@mui/icons-material/LayersOutlined';
-import ViewDayOutlined from '@mui/icons-material/ViewDayOutlined';
 import { canChangeDelivery, child, entities, isMetaId } from '../../domains/advertising/model.js';
 import api, { applyBulkEdit, readHierarchy } from '../../domains/advertising/client.js';
 import AccountSettings from '../../domains/accounts/ui/account-settings.js';
@@ -17,7 +14,9 @@ import { readAccountPreferences, rememberAccount, rememberAliases } from '../../
 import Detail from '../../domains/advertising/ui/detail.js';
 import Editor from '../../domains/advertising/ui/editor.js';
 import BulkEdit from '../../domains/advertising/ui/bulk-edit.js';
-import AccountBar from '../../domains/accounts/ui/account-bar.js';
+import WorkspaceShell from './workspace-shell.js';
+import ListToolbar, { metricKeys } from '../../domains/advertising/ui/list-toolbar.js';
+import { advertisingCsv, downloadAdvertisingCsv, filterAdvertisingRows } from '../../domains/advertising/list-view.js';
 import AdvertisingTable from '../../domains/advertising/ui/advertising-table.js';
 import ActionDialog from '../../shared/ui/action-dialog.js';
 import RetryAlert from '../../shared/ui/retry-alert.js';
@@ -26,11 +25,7 @@ import useAccountPerformance from '../../domains/reporting/ui/use-account-perfor
 import { nextMetricSort, sortByMetric } from '../../domains/reporting/presentation.js';
 
 const root = { kind: 'campaigns', parent: null, name: '캠페인' };
-const kinds = ['campaigns', 'adsets', 'ads'];
-const kindIcon = { campaigns: <CampaignOutlined fontSize="small" />, adsets: <LayersOutlined fontSize="small" />, ads: <ViewDayOutlined fontSize="small" /> };
-
 export default function Dashboard() {
-  const tabsId = useId();
   const [trail, setTrail] = useState([root]);
   const [account, setAccount] = useState('');
   const [accounts, setAccounts] = useState([]);
@@ -44,6 +39,9 @@ export default function Dashboard() {
   const [range, setRange] = useState({ period: 'last_30d' });
   const [refresh, setRefresh] = useState(0);
   const [metricSort, setMetricSort] = useState(null);
+  const [query, setQuery] = useState('');
+  const [delivery, setDelivery] = useState('');
+  const [columns, setColumns] = useState(metricKeys);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [switching, setSwitching] = useState(null);
@@ -64,11 +62,13 @@ export default function Dashboard() {
   const entity = entities[current.kind];
   const needsParent = !!entity.parent && !current.parent;
   const canBulk = current.kind === 'adsets' || current.kind === 'ads';
-  const selectable = canBulk ? items.filter(item => canChangeDelivery(item.status)) : [];
+  const filtered = filterAdvertisingRows(items, query, delivery);
+  const statuses = [...new Set(items.map(item => item.effective_status).filter(Boolean))];
+  const selectable = canBulk ? filtered.filter(item => canChangeDelivery(item.status)) : [];
   const checkedSet = new Set(checked);
   const selectedRows = selectable.filter(item => checkedSet.has(item.id));
   const metrics = useAccountPerformance({ load: api, accountId: account, kind: current.kind, items, range, refresh });
-  const rows = sortByMetric(items, metricSort, (row, key) => metrics.rows?.[row.id]?.[key]);
+  const rows = sortByMetric(filtered, metricSort, (row, key) => metrics.rows?.[row.id]?.[key]);
 
   async function load(node, cursor, fresh = false, accountId = account) {
     const sequence = ++requestNumber.current;
@@ -101,6 +101,7 @@ export default function Dashboard() {
 
   function navigate(next, accountId = account) {
     setTrail(next); setSelected(null); setCreating(false); setNotice(''); setRowMenu(null); setReportRange(null); setReportError('');
+    setQuery(''); setDelivery('');
     load(next.at(-1), null, false, accountId);
   }
 
@@ -112,7 +113,7 @@ export default function Dashboard() {
   }
 
   function switchKind(kind) {
-    if (kind === current.kind) return;
+    if (kind === current.kind) { setSelected(null); return; }
     const index = trail.findIndex(node => node.kind === kind);
     navigate(index >= 0 ? trail.slice(0, index + 1) : [root, { kind, parent: null, name: entities[kind].title }]);
   }
@@ -224,21 +225,25 @@ export default function Dashboard() {
   }
 
   const locked = saving || loading || finding || !!switching;
-  return <>
-    <AccountBar account={account} accounts={accounts} aliases={aliases} locked={locked}
-      onSelect={switchAccount} onSettings={openSettings} />
-    <Container component="main" maxWidth="lg" sx={{ py: { xs: 3, md: 6 } }}>
+  function exportRows() {
+    downloadAdvertisingCsv(advertisingCsv(rows, { columns, metrics: metrics.rows, currency: metrics.currency,
+      range: { period: range.period, since: metrics.dateStart || range.since, until: metrics.dateEnd || range.until } }), current.kind);
+  }
+
+  return <WorkspaceShell kind={current.kind} locked={locked} onNavigate={switchKind} account={account}
+    accounts={accounts} aliases={aliases} onAccount={switchAccount} onSettings={openSettings}>
+    <Box component="main" sx={{ maxWidth: 1720, mx: 'auto', px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 2.25, md: 3.5 }, minWidth: 0 }}>
     {selected && <Detail key={selected.id} item={selected} kind={current.kind} account={account} saving={saving} notice={notice}
       reportRange={reportRange} reportError={reportError} onReportSelect={openResult}
       onClose={() => setSelected(null)} onSave={saveDetail} onChild={child[current.kind] ? () => showChildren(selected) : undefined} />}
     <Box hidden={!!selected}>
     <Stack component="header" direction={{ xs: 'column', md: 'row' }} sx={{ mb: 3, gap: 2, justifyContent: 'space-between', alignItems: { md: 'flex-end' } }}>
       <Stack spacing={1}>
-        <Breadcrumbs aria-label="관리 경로" separator="›">
+        {trail.length > 1 && <Breadcrumbs aria-label="관리 경로" separator="›">
           {trail.map((node, index) => index === trail.length - 1 ? <Typography key={node.kind} variant="body2" color="text.secondary" aria-current="page">{node.name}</Typography> :
             <Button key={node.kind} size="small" disabled={locked} sx={{ p: 0, minWidth: 'auto', minHeight: 0 }}
               onClick={() => navigate(trail.slice(0, index + 1))}>{node.name}</Button>)}
-        </Breadcrumbs>
+        </Breadcrumbs>}
         <Typography variant="h1">{entity.title}</Typography>
       </Stack>
       <Stack component="form" onSubmit={jumpToAd} direction="row" spacing={1} sx={{ width: { xs: '100%', md: 'auto' } }}>
@@ -249,13 +254,8 @@ export default function Dashboard() {
     </Stack>
 
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-    <Tabs value={current.kind} onChange={(_, kind) => switchKind(kind)} variant="scrollable" scrollButtons="auto"
-      aria-label="광고 관리 단계" sx={{ px: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-      {kinds.map(kind => <Tab key={kind} id={`${tabsId}-${kind}`} aria-controls={`${tabsId}-list`} value={kind} label={entities[kind].title}
-        icon={kindIcon[kind]} iconPosition="start" disabled={locked && kind !== current.kind} sx={{ textTransform: 'none', fontWeight: 700 }} />)}
-    </Tabs>
-    <Box role="tabpanel" id={`${tabsId}-list`} aria-labelledby={`${tabsId}-${current.kind}`}>
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ p: 2.5, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}>
+    <Box>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: { xs: 1.5, sm: 2.25 }, py: 1.75, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {needsParent ? <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => switchKind(entity.parent)}>
           {entities[entity.parent].title} 선택 후 생성</Button> :
@@ -264,6 +264,13 @@ export default function Dashboard() {
       </Stack>
       <ReportPeriod value={range} onChange={setRange} dateStart={metrics.dateStart} dateEnd={metrics.dateEnd} />
     </Stack>
+    <ListToolbar query={query} onSearch={value => { setQuery(value); setChecked([]); }}
+      delivery={delivery} onDelivery={value => { setDelivery(value); setChecked([]); }} statuses={statuses}
+      columns={columns} onColumns={keys => {
+        setColumns(keys);
+        if (metricSort && !keys.includes(metricSort.key)) setMetricSort(null);
+      }} onExport={exportRows} exportingDisabled={locked || metrics.loading || !rows.length}
+      sort={metricSort} onSort={setMetricSort} />
     {!!selectedRows.length && <Stack direction="row" useFlexGap spacing={1}
       sx={{ px: 2.5, py: 1.25, bgcolor: 'primary.light', alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid', borderColor: 'divider' }}>
       <Typography variant="body2" sx={{ fontWeight: 750, mr: 0.5 }}>{selectedRows.length}개 선택됨</Typography>
@@ -292,7 +299,7 @@ export default function Dashboard() {
       onClose={() => setDeleteTarget(null)} onConfirm={() => remove(deleteTarget)} confirmLabel={saving ? '삭제 중…' : '삭제'}>
       ‘{deleteTarget.name}’을 삭제할까요?{child[current.kind] ? ' 하위 항목에도 영향을 줄 수 있습니다.' : ''}
     </ActionDialog>}
-    {!!items.length && <AdvertisingTable kind={current.kind} rows={rows} metrics={metrics} sort={metricSort}
+    {!!rows.length && <AdvertisingTable kind={current.kind} rows={rows} metrics={metrics} columns={columns} sort={metricSort}
       onSort={key => setMetricSort(previous => nextMetricSort(previous, key))} locked={locked}
       selection={{ canBulk, selectable, selectedCount: selectedRows.length, checkedSet,
         onSelect: (id, enabled) => setChecked(previous => enabled ? [...new Set([...previous, id])] : previous.filter(value => value !== id)),
@@ -300,9 +307,10 @@ export default function Dashboard() {
       openMenuId={rowMenu?.item.id} onOpenMenu={(anchor, item) => setRowMenu({ anchor, item })}
       onDetail={showDetail} onChildren={showChildren} onToggleStatus={toggleStatus} />}
     {!!items.length && <Stack direction="row" sx={{ px: 2.5, py: 1.5, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-      <Typography variant="caption" color="text.secondary">{items.length}개 표시{metricSort && after ? ' · 불러온 항목 내 정렬' : ''}</Typography>
+      <Typography variant="caption" color="text.secondary">{rows.length}개 표시{rows.length !== items.length ? ` / ${items.length}개 불러옴` : ''}{after ? ' · 불러온 항목 기준' : ''}</Typography>
       {metrics.dateStart && <Typography variant="caption" color="text.secondary">{metrics.dateStart} ~ {metrics.dateEnd} · 웹사이트 예약 기준</Typography>}
     </Stack>}
+    {!!items.length && !rows.length && <Typography color="text.secondary" sx={{ px: 2.25, pb: 2 }}>검색 조건에 맞는 항목이 없습니다.</Typography>}
     {after && <Box sx={{ p: 2, textAlign: 'center' }}><Button variant="outlined" disabled={locked} onClick={() => load(current, after)}>더 불러오기</Button></Box>}
     {!items.length && !loading && !error && account && <Typography color="text.secondary" sx={{ p: 3 }}>표시할 {entity.title}이 없습니다.</Typography>}
     <Menu anchorEl={rowMenu?.anchor} open={!!rowMenu} onClose={() => setRowMenu(null)}>
@@ -317,6 +325,6 @@ export default function Dashboard() {
         setAliases(rememberAliases(draft));
         setAccountSettings(false);
       }} />}
-    </Container>
-  </>;
+    </Box>
+  </WorkspaceShell>;
 }
