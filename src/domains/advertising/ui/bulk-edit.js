@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import { Alert, Stack, TextField, Typography } from '@mui/material';
 import ActionDialog from '../../../shared/ui/action-dialog.js';

@@ -55,7 +55,7 @@ export default function Dashboard() {
   const [selected, setSelected] = useState(null);
   const [reportRange, setReportRange] = useState(null);
   const [reportError, setReportError] = useState('');
-  const [editor, setEditor] = useState(null);
+  const [creating, setCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [adId, setAdId] = useState('');
   const [finding, setFinding] = useState(false);
@@ -100,7 +100,7 @@ export default function Dashboard() {
   }, []);
 
   function navigate(next, accountId = account) {
-    setTrail(next); setSelected(null); setEditor(null); setNotice(''); setRowMenu(null); setReportRange(null); setReportError('');
+    setTrail(next); setSelected(null); setCreating(false); setNotice(''); setRowMenu(null); setReportRange(null); setReportError('');
     load(next.at(-1), null, false, accountId);
   }
 
@@ -127,13 +127,12 @@ export default function Dashboard() {
     catch (failure) { setAccountError(failure.message); }
   }
 
-  async function save(values) {
+  async function create(values) {
     setSaving(true); setNotice('');
     try {
-      await api({}, editor.item ? 'PATCH' : 'POST', { kind: current.kind, parent: current.parent,
-        id: editor.item?.id, accountId: account, values });
-      setNotice(`${entity.title} ${editor.item ? '수정' : '생성'} 완료`);
-      setEditor(null); setSelected(null);
+      await api({}, 'POST', { kind: current.kind, parent: current.parent, accountId: account, values });
+      setNotice(`${entity.title} 생성 완료`);
+      setCreating(false); setSelected(null);
       await load(current);
     } finally { setSaving(false); }
   }
@@ -260,7 +259,7 @@ export default function Dashboard() {
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {needsParent ? <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => switchKind(entity.parent)}>
           {entities[entity.parent].title} 선택 후 생성</Button> :
-          <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => setEditor({})}>새 {entity.title}</Button>}
+          <Button variant="contained" startIcon={<AddRounded />} disabled={locked || !account} onClick={() => setCreating(true)}>새 {entity.title}</Button>}
         <Button variant="outlined" startIcon={<RefreshRounded />} disabled={locked} onClick={() => { setNotice(''); setRefresh(value => value + 1); load(current, null, true); }}>새로고침</Button>
       </Stack>
       <ReportPeriod value={range} onChange={setRange} dateStart={metrics.dateStart} dateEnd={metrics.dateEnd} />
@@ -285,8 +284,8 @@ export default function Dashboard() {
       {notice && <Alert severity="success">{notice}</Alert>}
       {metrics.error && <RetryAlert error={metrics.error} onRetry={() => setRefresh(value => value + 1)} />}
     </Stack>}
-    {editor && <Editor key={`${current.kind}-${editor.item?.id || 'new'}`} kind={current.kind} item={editor.item}
-      saving={saving} onSave={save} onClose={() => setEditor(null)} parentName={current.parent ? current.name : null} />}
+    {creating && <Editor key={current.kind} kind={current.kind}
+      saving={saving} onSave={create} onClose={() => setCreating(false)} parentName={current.parent ? current.name : null} />}
     {bulkAction && <BulkEdit rows={selectedRows} kind={entity.title} action={bulkAction} saving={saving}
       onClose={() => setBulkAction(null)} onApply={applyBulk} />}
     {deleteTarget && <ActionDialog title={`${entity.title} 삭제`} maxWidth="xs" color="error" busy={saving} dividers={false}

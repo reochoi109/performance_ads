@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import { Button, Stack } from '@mui/material';
 import dayjs from 'dayjs';

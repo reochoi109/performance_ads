@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import {
   Box, Button, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableContainer,

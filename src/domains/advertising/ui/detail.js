@@ -49,7 +49,7 @@ export default function Detail({ item, kind, account, onClose, onSave, onChild, 
     </Paper>
     {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
     <Box role="tabpanel" id={`${tabsId}-panel-settings`} aria-labelledby={`${tabsId}-settings`} hidden={tab !== 'settings'}>
-      <Editor key={revision} inline kind={kind} item={item} saving={saving} onClose={() => setRevision(value => value + 1)}
+      <Editor key={revision} kind={kind} item={item} saving={saving} onClose={() => setRevision(value => value + 1)}
         onSave={async values => { await onSave(values); setRevision(value => value + 1); }} />
     </Box>
     {kind === 'ads' && <Box role="tabpanel" id={`${tabsId}-panel-media`} aria-labelledby={`${tabsId}-media`} hidden={tab !== 'media'}>

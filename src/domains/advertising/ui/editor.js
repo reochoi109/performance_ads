@@ -25,7 +25,7 @@ const conversionEvents = { SCHEDULE: '예약', LEAD: '잠재 고객', PURCHASE: 
 const scheduleChanged = (value, original) => (value?.valueOf() ?? null) !== (original ? dayjs(original).valueOf() : null);
 const adSetFields = ['start_time', 'end_time', 'billing_event', 'optimization_goal', 'bid_amount', 'destination_type'];
 
-export default function Editor({ kind, item, onSave, onClose, saving, parentName, inline = false }) {
+export default function Editor({ kind, item, onSave, onClose, saving, parentName }) {
   const titleId = useId();
   const entity = entities[kind];
   const advancedKeys = [...entity.edit, ...(item ? [] : entity.create)].filter(key => !isBudget(key) &&
@@ -111,9 +111,9 @@ export default function Editor({ kind, item, onSave, onClose, saving, parentName
   }
 
   const fields = <>
-        {parentName && !inline && <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>상위 항목 · {parentName}</Typography>}
+        {parentName && <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>상위 항목 · {parentName}</Typography>}
         <Box component="fieldset" disabled={saving} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2, border: 0, m: 0, px: 0, py: 1, minWidth: 0 }}>
-        <TextField label="이름" autoFocus={!inline} required value={name} onChange={e => setName(e.target.value)} />
+        <TextField label="이름" autoFocus={!item} required value={name} onChange={e => setName(e.target.value)} />
         <Stack sx={{ minHeight: 56, justifyContent: 'center' }}>
           <Typography variant="caption" color="text.secondary">게재 설정</Typography>
           {status ? <FormControlLabel label={status === 'ACTIVE' ? '활성' : '일시 중지'}
@@ -180,7 +180,7 @@ export default function Editor({ kind, item, onSave, onClose, saving, parentName
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
   </>;
 
-  if (inline) return <Paper component="form" variant="outlined" aria-labelledby={titleId} onSubmit={submit} sx={{ p: { xs: 2, sm: 3 } }}>
+  if (item) return <Paper component="form" variant="outlined" aria-labelledby={titleId} onSubmit={submit} sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack direction="row" spacing={1.5} useFlexGap sx={{ position: 'sticky', top: 0, zIndex: 1, bgcolor: 'background.paper',
       py: 1.5, mb: 2, borderBottom: '1px solid', borderColor: 'divider', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
       <Typography id={titleId} component="h2" variant="h2">{entity.title} 설정</Typography>
@@ -192,6 +192,6 @@ export default function Editor({ kind, item, onSave, onClose, saving, parentName
     {fields}
   </Paper>;
 
-  return <ActionDialog title={`${entity.title} ${item ? '수정' : '생성'}`} busy={saving}
+  return <ActionDialog title={`${entity.title} 생성`} busy={saving}
     onClose={onClose} onConfirm={submit} confirmLabel={saving ? '저장 중…' : '저장'}>{fields}</ActionDialog>;
 }
